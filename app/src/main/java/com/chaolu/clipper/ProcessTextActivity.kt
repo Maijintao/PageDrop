@@ -5,16 +5,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import com.chaolu.clipper.data.ClipDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * Transparent activity invoked directly from Android's floating text selection toolbar
- * (ACTION_PROCESS_TEXT) or Share menu (ACTION_SEND).
- * Appends the selected text silently and finishes immediately without leaving the reading app.
+ * 系统选词菜单（ACTION_PROCESS_TEXT）与分享菜单（ACTION_SEND）透明接收页。
+ * 直接将文字静默追加到当前指定页末尾并立刻退出，不打断阅读。
  */
 class ProcessTextActivity : Activity() {
 
@@ -29,21 +23,17 @@ class ProcessTextActivity : Activity() {
         }
 
         val appContext = applicationContext
-        appScope.launch {
-            val result = ClipDispatcher.dispatch(appContext, text)
-            withContext(Dispatchers.Main) {
-                if (result.isSuccess) {
-                    appContext.sendBroadcast(
-                        Intent(SelectionAccessibilityService.ACTION_CLIPS_UPDATED).setPackage(appContext.packageName)
-                    )
-                }
-                val message = result.fold(
-                    onSuccess = { it },
-                    onFailure = { "抄录失败：${it.message ?: "未知错误"}" }
-                )
-                Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
-            }
+        val result = ClipDispatcher.appendToActivePage(appContext, text)
+        if (result.isSuccess) {
+            appContext.sendBroadcast(
+                Intent(SelectionAccessibilityService.ACTION_CLIPS_UPDATED).setPackage(appContext.packageName)
+            )
         }
+        val message = result.fold(
+            onSuccess = { it },
+            onFailure = { "摘抄失败：${it.message ?: "未知错误"}" }
+        )
+        Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
 
         finish()
         @Suppress("DEPRECATION")
@@ -58,9 +48,5 @@ class ProcessTextActivity : Activity() {
                 ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             else -> null
         }
-    }
-
-    companion object {
-        private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

@@ -13,7 +13,7 @@
         android:paddingTop="12dp"
         android:paddingBottom="34dp">
 
-        <!-- Drag handle -->
+        <!-- 抽屉顶部拖拽条 -->
         <View
             android:layout_width="36dp"
             android:layout_height="4dp"
@@ -24,51 +24,30 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="目标与浮窗设置"
+            android:text="微点与排版设置"
             android:textColor="@color/mono_black"
             android:textSize="18sp"
             android:textStyle="bold" />
 
         <!-- ======================================================= -->
-        <!-- Section A: Popup Customization                          -->
+        <!-- 第一区：侧边微点外观（所见即所得）                      -->
         <!-- ======================================================= -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:letterSpacing="0.08"
+            android:text="侧边微点"
+            android:textColor="@color/mono_gray_mid"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:letterSpacing="0.08"
-                android:text="浮窗外观与行为"
-                android:textColor="@color/mono_gray_mid"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnPreviewPopup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_btn_outline"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="预览浮窗"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Position -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            android:text="弹窗位置"
+            android:text="停靠边缘"
             android:textColor="@color/mono_black"
             android:textSize="13sp" />
 
@@ -78,48 +57,10 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/chipPosFollow"
+                android:id="@+id/chipDotSideRight"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip_unselected"
-                android:gravity="center"
-                android:paddingVertical="8dp"
-                android:text="跟随选区"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/chipPosTop"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip_unselected"
-                android:gravity="center"
-                android:paddingVertical="8dp"
-                android:text="顶部"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/chipPosBottom"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip_unselected"
-                android:gravity="center"
-                android:paddingVertical="8dp"
-                android:text="底部"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/chipPosRight"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
@@ -127,50 +68,26 @@
                 android:text="右侧"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Vertical Offset Slider -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/chipDotSideLeft"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="垂直位置微调"
+                android:background="@drawable/bg_chip_unselected"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:text="左侧"
                 android:textColor="@color/mono_black"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvOffsetYValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0 dp"
-                android:textColor="@color/mono_gray_mid"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <SeekBar
-            android:id="@+id/seekOffsetY"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:max="240"
-            android:progress="120"
-            android:progressTint="@color/mono_black"
-            android:thumbTint="@color/mono_black" />
-
-        <!-- Size -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="6dp"
-            android:text="弹窗大小"
+            android:text="微点大小（触控热区始终易点）"
             android:textColor="@color/mono_black"
             android:textSize="13sp" />
 
@@ -180,7 +97,7 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/chipSizeCompact"
+                android:id="@+id/chipDotSizeTiny"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -188,12 +105,12 @@
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="紧凑"
+                android:text="极小"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/chipSizeStandard"
+                android:id="@+id/chipDotSizeStandard"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -206,25 +123,24 @@
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/chipSizeLarge"
+                android:id="@+id/chipDotSizeComfort"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="大号"
+                android:text="易点"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Shape + Light/Dark Monochrome -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="6dp"
-            android:text="弹窗形状与黑白配色"
+            android:text="配色风格"
             android:textColor="@color/mono_black"
             android:textSize="13sp" />
 
@@ -234,7 +150,7 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/chipShapeCapsule"
+                android:id="@+id/chipDotStyleAuto"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -242,12 +158,12 @@
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="胶囊"
+                android:text="极简环"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/chipShapeRounded"
+                android:id="@+id/chipDotStyleDark"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -255,37 +171,23 @@
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="圆角"
+                android:text="深黑点"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/chipShapeSharp"
+                android:id="@+id/chipDotStyleLight"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chip_unselected"
                 android:gravity="center"
                 android:paddingVertical="8dp"
-                android:text="直角"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/chipPopupThemeToggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.15"
-                android:background="@drawable/bg_chip_unselected"
-                android:gravity="center"
-                android:paddingVertical="8dp"
-                android:text="白底黑字"
+                android:text="纯白点"
                 android:textColor="@color/mono_black"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Stay Duration Slider -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -297,39 +199,38 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="停留秒数"
+                android:text="闲置透明度"
                 android:textColor="@color/mono_black"
                 android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/tvDurationValue"
+                android:id="@+id/tvDotAlphaValue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="8 秒"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="38%"
+                android:textColor="@color/mono_gray_mid"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- progress 0..18 => 2..20 sec; progress 19 => persistent (0) -->
+        <!-- progress 0..70 => 15%..85% -->
         <SeekBar
-            android:id="@+id/seekDuration"
+            android:id="@+id/seekDotAlpha"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:max="19"
-            android:progress="6"
+            android:max="70"
+            android:progress="23"
             android:progressTint="@color/mono_black"
             android:thumbTint="@color/mono_black" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="20dp"
             android:background="@color/mono_border" />
 
         <!-- ======================================================= -->
-        <!-- Section B: Target Destinations                          -->
+        <!-- 第二区：识别与排版                                      -->
         <!-- ======================================================= -->
         <TextView
             android:layout_width="wrap_content"
@@ -337,256 +238,18 @@
             android:layout_marginTop="18dp"
             android:layout_marginBottom="10dp"
             android:letterSpacing="0.08"
-            android:text="追加目标"
+            android:text="识别与排版"
             android:textColor="@color/mono_gray_mid"
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <!-- Target 1: Built-in Memo -->
-        <LinearLayout
-            android:id="@+id/cardTargetMemo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_mono"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="内置抄录本"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="完全静默追加至本应用首页末尾"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvBadgeMemo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="●"
-                android:textColor="@color/mono_black"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Target 2: Local File -->
-        <LinearLayout
-            android:id="@+id/cardTargetLocalFile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_mono"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="本地文档 (.md / .txt)"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvLocalFileStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="未绑定文件"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnConfigLocalFile"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_btn_outline"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="绑定"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Target 3: Notion -->
-        <LinearLayout
-            android:id="@+id/cardTargetNotion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_mono"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Notion 页面"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvNotionStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="未配置"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnConfigNotion"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_btn_outline"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="配置"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Target 4: MCP -->
-        <LinearLayout
-            android:id="@+id/cardTargetMcp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_mono"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="MCP 远端服务"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvMcpStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="未配置"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnConfigMcp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_btn_outline"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="配置"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Target 5: Local App Forward -->
-        <LinearLayout
-            android:id="@+id/cardTargetAppForward"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_mono"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="本机备忘录 / 其他 App"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvAppForwardStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="默认唤起系统选择"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnConfigAppForward"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_btn_outline"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="选择"
-                android:textColor="@color/mono_black"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Append Style -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:layout_marginBottom="10dp"
-            android:letterSpacing="0.08"
+            android:layout_marginBottom="6dp"
             android:text="追加格式"
-            android:textColor="@color/mono_gray_mid"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textColor="@color/mono_black"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -645,11 +308,93 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Native Fallback Toggle -->
+        <!-- 识别后弹窗确认与删改 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="识别后弹窗确认与删改"
+                    android:textColor="@color/mono_black"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="框选识别后先在悬浮小框核对删改，点确认再保存"
+                    android:textColor="@color/mono_gray_mid"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchOcrConfirm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:thumbTint="@color/switch_thumb_mono"
+                app:trackDecorationTint="@color/mono_border"
+                app:trackTint="@color/switch_track_mono" />
+        </LinearLayout>
+
+        <!-- 智能合并段内折行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="自然流式排版（合并硬折行）"
+                    android:textColor="@color/mono_black"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="消除书页缩进导致的断行，字满一行再自然换行"
+                    android:textColor="@color/mono_gray_mid"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchSmartMerge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:thumbTint="@color/switch_thumb_mono"
+                app:trackDecorationTint="@color/mono_border"
+                app:trackTint="@color/switch_track_mono" />
+        </LinearLayout>
+
+        <!-- 系统选词菜单兜底 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingVertical="8dp">
@@ -673,95 +418,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="同时注册到浏览器等应用的系统菜单（⋮ → 抄录）"
+                    android:text="同时注册到浏览器等应用的系统菜单（⋮ → 摘抄）"
                     android:textColor="@color/mono_gray_mid"
                     android:textSize="12sp" />
             </LinearLayout>
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchProcessText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:thumbTint="@color/switch_thumb_mono"
-                app:trackDecorationTint="@color/mono_border"
-                app:trackTint="@color/switch_track_mono" />
-        </LinearLayout>
-
-        <!-- Auto-return toggle for local app append -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingVertical="8dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="追加后自动返回原页面"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="自动换行粘贴到本机 App 上次页面后切回阅读"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchAutoReturn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:thumbTint="@color/switch_thumb_mono"
-                app:trackDecorationTint="@color/mono_border"
-                app:trackTint="@color/switch_track_mono" />
-        </LinearLayout>
-
-        <!-- Auto-send toggle for chat apps -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingVertical="8dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="对话 App 自动点发送"
-                    android:textColor="@color/mono_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="目标为微信/飞书等聊天窗口时自动点击「发送」"
-                    android:textColor="@color/mono_gray_mid"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchAutoSendChat"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:thumbTint="@color/switch_thumb_mono"

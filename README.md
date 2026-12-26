@@ -1,36 +1,51 @@
-# 抄录（ChaoLu）
+# 摘抄（ZhaiChao）
 
-极简黑白风格的 Android 全局划词抄录应用。平时完全静默隐藏，在任意 App 中选中文字时自动浮现系统级黑白浮窗，支持一键另起一行追加到本机备忘录/其他 App 上次打开的页面、Notion 页面、本地 Markdown 文档或远端 MCP 服务。
+极简黑白风格的 Android **纯离线多页摘抄应用**。零联网权限、零跳转打扰，通过屏幕边缘微点在任意 App 中静默框选文字，端侧中文 OCR 自然流式排版识别后，直接保存至内置多页摘抄本末尾。
 
 ---
 
-## 核心功能
+## 下载安装（APK）
 
-1. **静默系统级划词浮窗（无常驻悬浮球）**
-   - 平时 100% 隐身，不遮挡阅读界面。
-   - 三层全应用兼容检测（`SelectionAccessibilityService`）：
-     - **标准选区层**：监听 `TYPE_VIEW_TEXT_SELECTION_CHANGED` 直接获取选中文本。
-     - **通用浮窗识别层**：自动识别 X（Twitter）、Chrome、Compose/WebView 等自绘选词浮窗（含 `复制` + `全选` 等按钮），同步浮现抄录栏；点击「抄录」时自动触发原应用复制并静默写入。
-     - **复制兜底层**：在自定义画布阅读器（如部分 PDF/电子书）点击「复制」后，静默弹出数秒抄录胶囊。
-   - 同时保留 Android 原生 `ACTION_PROCESS_TEXT` 与 `ACTION_SEND` 菜单兜底。
+前往 [Releases 页面](https://github.com/Maijintao/zhaichao/releases/latest) 下载最新版本安装包 **`ZhaiChao-v3.4.0-arm64.apk`**（约 18 MB，已内置纯离线中文 OCR 模型，仅包含 `arm64-v8a` 架构，装完即用无需联网下载模型）。
 
-2. **浮窗全自定义**
-   - **位置**：跟随选区 / 固定顶部 / 固定底部 / 固定右侧 + 垂直微调（`-120 dp ~ +120 dp`）
-   - **大小**：紧凑 / 标准 / 大号
-   - **形状与配色**：胶囊 / 圆角 / 直角 + 白底黑字 / 黑底白字
-   - **停留秒数**：`2 ~ 20 秒` 自由调节，或设为「常驻（手动关闭）」
-   - 支持在设置面板内一键实时预览。
+---
 
-3. **5 种追加目标**
-   - **本机备忘录 / 其他 App**：直接唤起目标 App 后台原任务回到**上一次打开的页面**（不跳新建页），定位正文编辑区（避开标题栏），自动换行（`\n`）追加粘贴，完成后可自动返回原阅读页；支持可选「对话 App 自动点发送」。
-   - **内置抄录本**：离线静默追加至应用首页时间线，支持单条复制、分享、删除、一键复制全部。
-   - **本地文档（`.md` / `.txt`）**：通过系统 SAF 绑定或新建文档（支持 Obsidian 等本地库），静默追加至文件末尾。
-   - **Notion 页面**：官方 REST API（`PATCH /v1/blocks/{page_id}/children`）直连静默追加段落/引用/列表块。
-   - **MCP 远端服务**：内置 Streamable HTTP JSON-RPC 2.0 客户端，支持自定义 Endpoint、Bearer Token、Tool 名称与附加参数 JSON。
+## 核心特性
 
-4. **极简黑白设计 & Notability 风格图标**
-   - 全应用严格纯黑白灰，零彩色强调。
-   - 自适应矢量图标参考 Notability 的斜向钢笔/铅笔语言做纯黑白设计。
+1. **屏幕边缘极简微点（任意 App 通用）**
+   - 不依赖第三方 App 的长按/选词菜单，ReadEra、微信、小红书、浏览器、PDF、图片甚至禁复制界面全部通用。
+   - 平时贴靠屏幕边缘自动半透明隐身，**零窗口事件监听**，几乎零耗电。
+   - **轻点**：静默定格当前画面并弹出局部取景框（无需系统录屏弹窗）。
+   - **上下拖动**：自由调整停靠高度并记住位置；**长按**：弹出「打开摘抄本 / 临时隐藏微点」微菜单。
+   - 支持下拉控制中心快捷磁贴 **「摘抄微点」** 一键显隐。
+   - 设置内实时调节：停靠边缘（右 / 左）、大小（极小 / 标准 / 易点）、配色风格（极简环 / 深黑点 / 纯白点）、闲置透明度。
+
+2. **端侧纯离线中文 OCR + 自然流式排版**
+   - 内置 ML Kit 中文离线识别引擎：**按需懒加载，空闲 45 秒自动释放模型内存**，平时零模型常驻开销。
+   - 轻量端侧图像预处理：小选区自动双线性放大、灰底护眼/暗底白字自动增强对比度、四周补白防截断，提升识别准确率。
+   - **跨文本块按视觉行智能合并**：彻底消除书页首行缩进导致的硬断行，字满一行才自然换行；仅在明显段间距、列表/章节开头或句末换段特征处保留换行。
+
+3. **悬浮核对与删改小框（默认开启）**
+   - 框选识别后先在极简悬浮小框核对、删改多余前缀或微调换行（默认不强行弹起键盘遮挡视野）。
+   - 顶栏胶囊 **`追加至 · <当前页名> ▾`** 可原地切换保存目标页。
+   - 点 **「确认摘抄」** 静默写入（阅读画面纹丝不动）；点 **「取消」**、框外空白处或返回键视为误触直接关闭。
+
+4. **内置多页书摘本**
+   - 按书籍或主题建立多个页面（如《书摘》《纳瓦尔宝典》），长按页签可重命名或删除。
+   - 段落按 **时间正序** 自然排版追加至页尾（`15sp`、舒朗行距）。
+   - 支持单击编辑/复制、长按移动页面/分享/删除，一键 **「复制整页」** 或 **「导出 `.md`」**。
+
+5. **极简隐私与零冗余权限**
+   - 已彻底移除 `INTERNET` 联网权限与外部应用扫描权限，所有截图与识别 **100% 在本机端侧完成**，识别后立即回收内存位图。
+   - 保留系统原生 `ACTION_PROCESS_TEXT` / `ACTION_SEND` 菜单兜底（可在设置中关闭）。
+
+---
+
+## 三步上手
+
+1. **开启微点**：打开「摘抄」，开启顶部 **「侧边微点框选」** 开关并授予无障碍权限。
+2. **框选摘抄**：切到任意阅读 App，轻点屏幕边缘微点 → 拖框松手 → 小框核对删改（可选切换指定页）→ 点 **「确认摘抄」**。
+3. **整理导出**：回到「摘抄」，按页签归档书摘，随时一键 **「复制整页」** 或导出为 Markdown 文件。
 
 ---
 
@@ -38,39 +53,43 @@
 
 ```text
 app/src/main/java/com/chaolu/clipper/
-├── MainActivity.kt                  # 主界面、黑白极简抄录本、底部抽屉设置面板
-├── SelectionAccessibilityService.kt # 静默划词浮窗、三层全应用识别、原页面自动换行追加引擎
-├── ClipboardCaptureActivity.kt      # 1 帧透明焦点页，兼容 Android 10–16 安全读取剪贴板
-├── ProcessTextActivity.kt           # 系统划词菜单（ACTION_PROCESS_TEXT）与分享兜底
+├── MainActivity.kt                  # 极简黑白多页摘抄本与微点/排版设置抽屉
+├── SelectionAccessibilityService.kt # 最小权限无障碍服务：微点挂载、静默截屏与识别调度
+├── ChaoLuTileService.kt             # 下拉控制中心快捷磁贴
+├── ProcessTextActivity.kt           # 系统选词菜单（ACTION_PROCESS_TEXT）与分享兜底
+├── ocr/
+│   └── OfflineOcrEngine.kt          # 端侧纯离线中文 OCR、图像预处理与自然流式排版引擎
+├── overlay/
+│   ├── EdgeDotController.kt         # 边缘微点浮窗、拖拽记忆与长按微菜单
+│   ├── RegionCaptureOverlay.kt      # 全屏定格框选取景层
+│   ├── OcrConfirmOverlay.kt         # 悬浮编辑确认与切页小框
+│   └── FloatingFeedbackBanner.kt    # 极简底部胶囊状态浮标
 └── data/
-    ├── PrefsStore.kt                # 本地配置、浮窗外观参数与内置抄录本存储
-    └── ClipDispatcher.kt            # 统一追加分发器（备忘录/本地文件/Notion/MCP/本机App）
+    ├── PrefsStore.kt                # 本地配置、多页面与摘抄段落存储
+    └── ClipDispatcher.kt            # 纯净本地摘抄本写入器
 ```
 
 ---
 
-## 本地编译与无线调试（ADB）
+## 本地构建与无线调试
 
 ### 环境要求
 - JDK 17+
 - Android SDK（`compileSdk = 35`，`minSdk = 26`）
-- Gradle 8.8+
+- Gradle 8.10+
 
-### 构建与无线安装
-1. 在项目根目录创建 `local.properties` 指定本机 Android SDK 路径：
+### 编译与安装
+1. 在项目根目录创建 `local.properties`：
    ```properties
    sdk.dir=/你的/Android/Sdk/路径
    ```
-2. 编译 Debug APK：
+2. 编译 Release APK：
    ```bash
-   gradle assembleDebug
+   gradle assembleRelease
    ```
-3. 通过无线调试直接安装到平板/手机：
+   产物路径：`app/build/outputs/apk/release/app-release.apk`
+3. 通过无线调试覆盖安装：
    ```bash
-   adb connect <设备局域网IP>:<无线调试端口>
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
-4. 实时查看日志（便于针对具体 App 调试无障碍节点与自动粘贴）：
-   ```bash
-   adb logcat | grep -i chaolu
+   adb connect <设备IP>:<无线调试端口>
+   adb install -r app/build/outputs/apk/release/app-release.apk
    ```

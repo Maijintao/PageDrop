@@ -2,30 +2,34 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
     android:orientation="vertical"
     android:paddingVertical="14dp">
 
+    <!-- 纸质书摘感自然正文排版 -->
     <TextView
         android:id="@+id/tvClipText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:lineSpacingMultiplier="1.35"
-        android:textColor="@color/mono_black"
+        android:letterSpacing="0.01"
+        android:lineSpacingMultiplier="1.6"
+        android:textColor="#141414"
         android:textSize="15sp" />
 
     <TextView
         android:id="@+id/tvClipTime"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:letterSpacing="0.04"
-        android:textColor="@color/mono_gray_mid"
+        android:gravity="end"
+        android:letterSpacing="0.03"
+        android:textColor="#9A9A9A"
         android:textSize="11sp" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="14dp"
-        android:background="@color/mono_surface" />
+        android:layout_marginTop="12dp"
+        android:background="#F0F0F0" />
 
 </LinearLayout>

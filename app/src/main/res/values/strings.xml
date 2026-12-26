@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">抄录</string>
-    <string name="process_text_label">抄录</string>
-    <string name="accessibility_service_label">抄录 · 静默划词浮窗</string>
-    <string name="accessibility_service_desc">平时完全隐藏。仅在您选中任意文字时，在选区上方浮现极简黑白抄录栏，一键静默追加到备忘录或 Notion。</string>
+    <string name="app_name">摘抄</string>
+    <string name="process_text_label">摘抄</string>
+    <string name="tile_label">摘抄微点</string>
+    <string name="accessibility_service_label">摘抄 · 侧边微点框选</string>
+    <string name="accessibility_service_desc">在屏幕边缘挂载极简微点。点击后静默定格画面并框选文字，端侧纯离线识别后直接保存至内置摘抄本指定页，零联网零跳转。</string>
 </resources>

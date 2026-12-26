@@ -10,9 +10,9 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.TextUtils
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,11 +31,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.chaolu.clipper.data.AppendStyle
 import com.chaolu.clipper.data.ClipItem
-import com.chaolu.clipper.data.PopupPosition
-import com.chaolu.clipper.data.PopupShape
-import com.chaolu.clipper.data.PopupSize
+import com.chaolu.clipper.data.DotSide
+import com.chaolu.clipper.data.DotSize
+import com.chaolu.clipper.data.DotStyle
+import com.chaolu.clipper.data.NotePage
 import com.chaolu.clipper.data.PrefsStore
-import com.chaolu.clipper.data.TargetType
 import com.chaolu.clipper.databinding.ActivityMainBinding
 import com.chaolu.clipper.databinding.SheetSettingsBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -43,32 +43,29 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * 摘抄主界面（v3.4 纯净内置多页书摘版）。
+ * 完全离线、零外部跳转，专注极简书摘管理与微点排版设置。
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var store: PrefsStore
     private lateinit var clipAdapter: ClipAdapter
     private var suppressSwitchCallback = false
-    private var activeSheetBinding: SheetSettingsBinding? = null
 
     private val clipsUpdatedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == SelectionAccessibilityService.ACTION_CLIPS_UPDATED) {
-                refreshClips()
+                refreshMainUi()
             }
         }
     }
 
-    private val openDocLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) bindLocalFileUri(uri)
-    }
-
-    private val createDocLauncher = registerForActivityResult(
+    private val exportPageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/markdown")
     ) { uri ->
-        if (uri != null) bindLocalFileUri(uri)
+        if (uri != null) exportActivePageToUri(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +92,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshMainUi()
+        if (isAccessibilityEnabled()) {
+            notifyDotRefresh()
+        }
     }
 
     override fun onDestroy() {
@@ -124,35 +124,58 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupHeroControls() {
         binding.btnOpenSettings.setOnClickListener { showSettingsBottomSheet() }
-        binding.rowActiveTarget.setOnClickListener { showSettingsBottomSheet() }
+        binding.rowActivePage.setOnClickListener { showCreatePageDialog() }
 
-        binding.switchSilentBar.setOnCheckedChangeListener { _, isChecked ->
+        binding.btnTryCapture.setOnClickListener {
+            if (!isAccessibilityEnabled()) {
+                showAccessibilityGuideDialog()
+                return@setOnClickListener
+            }
+            if (!store.edgeDotEnabled) {
+                store.edgeDotEnabled = true
+                notifyDotRefresh()
+                refreshMainUi()
+            }
+            sendBroadcast(
+                Intent(SelectionAccessibilityService.ACTION_TRIGGER_CAPTURE).setPackage(packageName)
+            )
+        }
+
+        binding.switchEdgeDot.setOnCheckedChangeListener { _, isChecked ->
             if (suppressSwitchCallback) return@setOnCheckedChangeListener
             if (isChecked) {
                 if (!isAccessibilityEnabled()) {
                     suppressSwitchCallback = true
-                    binding.switchSilentBar.isChecked = false
+                    binding.switchEdgeDot.isChecked = false
                     suppressSwitchCallback = false
                     showAccessibilityGuideDialog()
                 } else {
-                    store.silentBarEnabled = true
+                    store.edgeDotEnabled = true
+                    notifyDotRefresh()
                     refreshMainUi()
-                    Toast.makeText(this, "静默划词浮窗已开启", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "侧边微点已显示", Toast.LENGTH_SHORT).show()
                 }
             } else {
-                store.silentBarEnabled = false
+                store.edgeDotEnabled = false
+                notifyDotRefresh()
                 refreshMainUi()
-                Toast.makeText(this, "已关闭静默划词浮窗", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已隐藏侧边微点", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
+    private fun notifyDotRefresh() {
+        sendBroadcast(
+            Intent(SelectionAccessibilityService.ACTION_REFRESH_DOT).setPackage(packageName)
+        )
+    }
+
     private fun showAccessibilityGuideDialog() {
         AlertDialog.Builder(this)
-            .setTitle("开启静默划词浮窗")
-            .setMessage("请在接下来的系统页面中，找到「已下载的应用 → 抄录 · 静默划词浮窗」并打开。\n\n开启后平时完全隐藏，仅在您选中任意文字时在上方自动浮现极简抄录栏。")
+            .setTitle("开启侧边微点框选")
+            .setMessage("请在接下来的系统页面中，找到「已下载的应用 → 摘抄 · 侧边微点框选」并打开。\n\n开启后屏幕边缘会出现一颗极简微点。在任意 App 中点击微点框选文字，纯离线识别后直接保存至内置摘抄本。")
             .setPositiveButton("去开启") { _, _ ->
-                store.silentBarEnabled = true
+                store.edgeDotEnabled = true
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
             .setNegativeButton("取消", null)
@@ -179,124 +202,217 @@ class MainActivity : AppCompatActivity() {
         return false
     }
 
+    // -------------------------------------------------------------------------
+    // 多页面页签栏与页面管理
+    // -------------------------------------------------------------------------
+    private fun renderPageTabs() {
+        val container = binding.pagesTabContainer
+        container.removeAllViews()
+        val density = resources.displayMetrics.density
+        val pages = store.getPages()
+        val activeId = store.activePageId
+
+        pages.forEach { page ->
+            val selected = page.id == activeId
+            val tab = TextView(this).apply {
+                text = page.title
+                textSize = 13f
+                gravity = Gravity.CENTER
+                val padH = (14 * density).toInt()
+                val padV = (7 * density).toInt()
+                setPadding(padH, padV, padH, padV)
+                setBackgroundResource(
+                    if (selected) R.drawable.bg_chip_selected else R.drawable.bg_chip_unselected
+                )
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@MainActivity,
+                        if (selected) R.color.mono_white else R.color.mono_black
+                    )
+                )
+                paint.isFakeBoldText = selected
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = (8 * density).toInt()
+                }
+                setOnClickListener {
+                    store.activePageId = page.id
+                    refreshMainUi()
+                }
+                setOnLongClickListener {
+                    showPageOptionsDialog(page)
+                    true
+                }
+            }
+            container.addView(tab)
+        }
+
+        val btnAdd = TextView(this).apply {
+            text = "+ 新建页"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            val padH = (12 * density).toInt()
+            val padV = (7 * density).toInt()
+            setPadding(padH, padV, padH, padV)
+            setBackgroundResource(R.drawable.bg_btn_outline)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mono_black))
+            setOnClickListener { showCreatePageDialog() }
+        }
+        container.addView(btnAdd)
+    }
+
+    private fun showCreatePageDialog() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val etName = EditText(this).apply {
+            hint = "如：纳瓦尔宝典、灵感摘录"
+            isSingleLine = true
+        }
+        container.addView(etName)
+
+        AlertDialog.Builder(this)
+            .setTitle("新建摘抄页")
+            .setView(container)
+            .setPositiveButton("创建并切换") { _, _ ->
+                val title = etName.text.toString().trim()
+                if (title.isEmpty()) {
+                    Toast.makeText(this, "页面名称不能为空", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val page = store.createPage(title)
+                refreshMainUi()
+                Toast.makeText(this, "已切换至「${page.title}」", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showPageOptionsDialog(page: NotePage) {
+        val options = arrayOf("重命名此页", "删除此页")
+        AlertDialog.Builder(this)
+            .setTitle(page.title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showRenamePageDialog(page)
+                    1 -> {
+                        val isLast = store.getPages().size <= 1
+                        AlertDialog.Builder(this)
+                            .setTitle(if (isLast) "清空「${page.title}」？" else "删除「${page.title}」？")
+                            .setMessage(if (isLast) "仅剩一页，将清空本页所有段落" else "删除后本页内所有段落将一并移除")
+                            .setPositiveButton(if (isLast) "清空" else "删除") { _, _ ->
+                                store.deletePage(page.id)
+                                refreshMainUi()
+                            }
+                            .setNegativeButton("取消", null)
+                            .show()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showRenamePageDialog(page: NotePage) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val etName = EditText(this).apply {
+            setText(page.title)
+            setSelection(text.length)
+            isSingleLine = true
+        }
+        container.addView(etName)
+
+        AlertDialog.Builder(this)
+            .setTitle("重命名页面")
+            .setView(container)
+            .setPositiveButton("保存") { _, _ ->
+                store.renamePage(page.id, etName.text.toString())
+                refreshMainUi()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun exportActivePageToUri(uri: Uri) {
+        val page = store.getActivePage()
+        val body = store.exportPageText(page.id)
+        val markdown = "# ${page.title}\n\n$body\n"
+        try {
+            contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                out.write(markdown.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            Toast.makeText(this, "已导出「${page.title}.md」", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "导出失败：${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 微点与排版设置抽屉（极简纯净）
+    // -------------------------------------------------------------------------
     private fun showSettingsBottomSheet() {
         val dialog = BottomSheetDialog(this)
         val sheet = SheetSettingsBinding.inflate(layoutInflater)
-        activeSheetBinding = sheet
         dialog.setContentView(sheet.root)
-        dialog.setOnDismissListener { activeSheetBinding = null }
 
-        // --- Popup customization ---
-        sheet.btnPreviewPopup.setOnClickListener {
-            if (!isAccessibilityEnabled() || !store.silentBarEnabled) {
-                Toast.makeText(this, "请先在首页开启「静默划词浮窗」", Toast.LENGTH_SHORT).show()
-            } else {
-                sendBroadcast(
-                    Intent(SelectionAccessibilityService.ACTION_PREVIEW_CAPSULE).setPackage(packageName)
-                )
-            }
+        sheet.chipDotSideRight.setOnClickListener {
+            store.dotSide = DotSide.RIGHT
+            notifyDotRefresh()
+            refreshSettingsSheet(sheet)
+        }
+        sheet.chipDotSideLeft.setOnClickListener {
+            store.dotSide = DotSide.LEFT
+            notifyDotRefresh()
+            refreshSettingsSheet(sheet)
         }
 
-        val posMap = listOf(
-            sheet.chipPosFollow to PopupPosition.FOLLOW,
-            sheet.chipPosTop to PopupPosition.TOP,
-            sheet.chipPosBottom to PopupPosition.BOTTOM,
-            sheet.chipPosRight to PopupPosition.RIGHT
+        val dotSizeMap = listOf(
+            sheet.chipDotSizeTiny to DotSize.TINY,
+            sheet.chipDotSizeStandard to DotSize.STANDARD,
+            sheet.chipDotSizeComfort to DotSize.COMFORT
         )
-        posMap.forEach { (view, pos) ->
+        dotSizeMap.forEach { (view, size) ->
             view.setOnClickListener {
-                store.popupPosition = pos
+                store.dotSize = size
+                notifyDotRefresh()
                 refreshSettingsSheet(sheet)
             }
         }
 
-        sheet.seekOffsetY.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        val dotStyleMap = listOf(
+            sheet.chipDotStyleAuto to DotStyle.AUTO,
+            sheet.chipDotStyleDark to DotStyle.DARK,
+            sheet.chipDotStyleLight to DotStyle.LIGHT
+        )
+        dotStyleMap.forEach { (view, style) ->
+            view.setOnClickListener {
+                store.dotStyle = style
+                notifyDotRefresh()
+                refreshSettingsSheet(sheet)
+            }
+        }
+
+        sheet.seekDotAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val dp = progress - 120
-                sheet.tvOffsetYValue.text = if (dp > 0) "+$dp dp" else "$dp dp"
-                if (fromUser) store.popupOffsetYDp = dp
+                val pct = (progress + 15).coerceIn(15, 85)
+                sheet.tvDotAlphaValue.text = "$pct%"
+                if (fromUser) {
+                    store.dotIdleAlphaPercent = pct
+                    notifyDotRefresh()
+                }
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
-
-        val sizeMap = listOf(
-            sheet.chipSizeCompact to PopupSize.COMPACT,
-            sheet.chipSizeStandard to PopupSize.STANDARD,
-            sheet.chipSizeLarge to PopupSize.LARGE
-        )
-        sizeMap.forEach { (view, sz) ->
-            view.setOnClickListener {
-                store.popupSize = sz
-                refreshSettingsSheet(sheet)
-            }
-        }
-
-        val shapeMap = listOf(
-            sheet.chipShapeCapsule to PopupShape.CAPSULE,
-            sheet.chipShapeRounded to PopupShape.ROUNDED,
-            sheet.chipShapeSharp to PopupShape.SHARP
-        )
-        shapeMap.forEach { (view, shape) ->
-            view.setOnClickListener {
-                store.popupShape = shape
-                refreshSettingsSheet(sheet)
-            }
-        }
-
-        sheet.chipPopupThemeToggle.setOnClickListener {
-            store.popupDarkTheme = !store.popupDarkTheme
-            refreshSettingsSheet(sheet)
-        }
-
-        sheet.seekDuration.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val sec = if (progress >= 19) 0 else progress + 2
-                sheet.tvDurationValue.text = if (sec == 0) "常驻（手动关闭）" else "$sec 秒"
-                if (fromUser) store.popupDurationSec = sec
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        // --- Target selection ---
-        sheet.cardTargetMemo.setOnClickListener {
-            store.activeTarget = TargetType.BUILTIN_MEMO
-            refreshSettingsSheet(sheet)
-            refreshMainUi()
-        }
-        sheet.cardTargetLocalFile.setOnClickListener {
-            store.activeTarget = TargetType.LOCAL_FILE
-            refreshSettingsSheet(sheet)
-            refreshMainUi()
-            if (store.localFileUri.isBlank()) showLocalFileActionDialog()
-        }
-        sheet.btnConfigLocalFile.setOnClickListener { showLocalFileActionDialog() }
-
-        sheet.cardTargetNotion.setOnClickListener {
-            store.activeTarget = TargetType.NOTION
-            refreshSettingsSheet(sheet)
-            refreshMainUi()
-            if (store.notionToken.isBlank() || store.notionPageId.isBlank()) showNotionDialog()
-        }
-        sheet.btnConfigNotion.setOnClickListener { showNotionDialog() }
-
-        sheet.cardTargetMcp.setOnClickListener {
-            store.activeTarget = TargetType.MCP
-            refreshSettingsSheet(sheet)
-            refreshMainUi()
-            if (store.mcpUrl.isBlank()) showMcpDialog()
-        }
-        sheet.btnConfigMcp.setOnClickListener { showMcpDialog() }
-
-        sheet.cardTargetAppForward.setOnClickListener {
-            store.activeTarget = TargetType.APP_FORWARD
-            refreshSettingsSheet(sheet)
-            refreshMainUi()
-        }
-        sheet.btnConfigAppForward.setOnClickListener { showAppForwardPickerDialog() }
 
         val styleMap = listOf(
             sheet.chipStylePlain to AppendStyle.PLAIN,
@@ -311,20 +427,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        sheet.switchOcrConfirm.isChecked = store.ocrConfirmBeforeSync
+        sheet.switchOcrConfirm.setOnCheckedChangeListener { _, isChecked ->
+            store.ocrConfirmBeforeSync = isChecked
+        }
+
+        sheet.switchSmartMerge.isChecked = store.smartMergeOcrLines
+        sheet.switchSmartMerge.setOnCheckedChangeListener { _, isChecked ->
+            store.smartMergeOcrLines = isChecked
+        }
+
         sheet.switchProcessText.isChecked = store.processTextEnabled
         sheet.switchProcessText.setOnCheckedChangeListener { _, isChecked ->
             store.processTextEnabled = isChecked
             setProcessTextComponentEnabled(isChecked)
-        }
-
-        sheet.switchAutoReturn.isChecked = store.autoReturnAfterAppend
-        sheet.switchAutoReturn.setOnCheckedChangeListener { _, isChecked ->
-            store.autoReturnAfterAppend = isChecked
-        }
-
-        sheet.switchAutoSendChat.isChecked = store.autoSendInChat
-        sheet.switchAutoSendChat.setOnCheckedChangeListener { _, isChecked ->
-            store.autoSendInChat = isChecked
         }
 
         refreshSettingsSheet(sheet)
@@ -342,68 +458,22 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Refresh popup customization UI
-        val curPos = store.popupPosition
-        styleChip(sheet.chipPosFollow, curPos == PopupPosition.FOLLOW)
-        styleChip(sheet.chipPosTop, curPos == PopupPosition.TOP)
-        styleChip(sheet.chipPosBottom, curPos == PopupPosition.BOTTOM)
-        styleChip(sheet.chipPosRight, curPos == PopupPosition.RIGHT)
+        styleChip(sheet.chipDotSideRight, store.dotSide == DotSide.RIGHT)
+        styleChip(sheet.chipDotSideLeft, store.dotSide == DotSide.LEFT)
 
-        val offsetDp = store.popupOffsetYDp
-        sheet.seekOffsetY.progress = offsetDp + 120
-        sheet.tvOffsetYValue.text = if (offsetDp > 0) "+$offsetDp dp" else "$offsetDp dp"
+        val size = store.dotSize
+        styleChip(sheet.chipDotSizeTiny, size == DotSize.TINY)
+        styleChip(sheet.chipDotSizeStandard, size == DotSize.STANDARD)
+        styleChip(sheet.chipDotSizeComfort, size == DotSize.COMFORT)
 
-        val curSize = store.popupSize
-        styleChip(sheet.chipSizeCompact, curSize == PopupSize.COMPACT)
-        styleChip(sheet.chipSizeStandard, curSize == PopupSize.STANDARD)
-        styleChip(sheet.chipSizeLarge, curSize == PopupSize.LARGE)
+        val dStyle = store.dotStyle
+        styleChip(sheet.chipDotStyleAuto, dStyle == DotStyle.AUTO)
+        styleChip(sheet.chipDotStyleDark, dStyle == DotStyle.DARK)
+        styleChip(sheet.chipDotStyleLight, dStyle == DotStyle.LIGHT)
 
-        val curShape = store.popupShape
-        styleChip(sheet.chipShapeCapsule, curShape == PopupShape.CAPSULE)
-        styleChip(sheet.chipShapeRounded, curShape == PopupShape.ROUNDED)
-        styleChip(sheet.chipShapeSharp, curShape == PopupShape.SHARP)
-
-        val isDarkPopup = store.popupDarkTheme
-        sheet.chipPopupThemeToggle.text = if (isDarkPopup) "黑底白字" else "白底黑字"
-        styleChip(sheet.chipPopupThemeToggle, isDarkPopup)
-
-        val durationSec = store.popupDurationSec
-        sheet.seekDuration.progress = if (durationSec <= 0) 19 else (durationSec - 2).coerceIn(0, 18)
-        sheet.tvDurationValue.text = if (durationSec <= 0) "常驻（手动关闭）" else "$durationSec 秒"
-
-        // Refresh targets
-        val active = store.activeTarget
-        fun styleCard(view: View, selected: Boolean) {
-            view.setBackgroundResource(if (selected) R.drawable.bg_card_selected else R.drawable.bg_card_mono)
-        }
-
-        styleCard(sheet.cardTargetMemo, active == TargetType.BUILTIN_MEMO)
-        styleCard(sheet.cardTargetLocalFile, active == TargetType.LOCAL_FILE)
-        styleCard(sheet.cardTargetNotion, active == TargetType.NOTION)
-        styleCard(sheet.cardTargetMcp, active == TargetType.MCP)
-        styleCard(sheet.cardTargetAppForward, active == TargetType.APP_FORWARD)
-
-        sheet.tvBadgeMemo.visibility = if (active == TargetType.BUILTIN_MEMO) View.VISIBLE else View.INVISIBLE
-        sheet.tvLocalFileStatus.text = if (store.localFileUri.isNotBlank()) {
-            "已绑定：${store.localFileName.ifBlank { "本地文档" }}"
-        } else {
-            "未绑定文件（支持 Obsidian 等本地笔记）"
-        }
-        sheet.tvNotionStatus.text = if (store.notionToken.isNotBlank() && store.notionPageId.isNotBlank()) {
-            "已配置页面"
-        } else {
-            "未配置 Token 与页面 ID"
-        }
-        sheet.tvMcpStatus.text = if (store.mcpUrl.isNotBlank()) {
-            "已配置：${store.mcpToolName}"
-        } else {
-            "未配置 Streamable HTTP Endpoint"
-        }
-        sheet.tvAppForwardStatus.text = if (store.forwardAppLabel.isNotBlank()) {
-            "已指定：${store.forwardAppLabel}"
-        } else {
-            "默认唤起系统选择"
-        }
+        val alphaPct = store.dotIdleAlphaPercent
+        sheet.seekDotAlpha.progress = (alphaPct - 15).coerceIn(0, 70)
+        sheet.tvDotAlphaValue.text = "$alphaPct%"
 
         val currentStyle = store.appendStyle
         styleChip(sheet.chipStylePlain, currentStyle == AppendStyle.PLAIN)
@@ -422,236 +492,139 @@ class MainActivity : AppCompatActivity() {
         packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
     }
 
-    private fun showLocalFileActionDialog() {
-        val options = arrayOf("选择已有 .md / .txt 文档", "新建一个抄录 .md 文档")
-        AlertDialog.Builder(this)
-            .setTitle("绑定本地文档")
-            .setItems(options) { _, which ->
-                if (which == 0) {
-                    openDocLauncher.launch(arrayOf("text/*", "application/octet-stream"))
-                } else {
-                    createDocLauncher.launch("抄录笔记.md")
-                }
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun bindLocalFileUri(uri: Uri) {
-        try {
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            contentResolver.takePersistableUriPermission(uri, flags)
-        } catch (_: Exception) {
-        }
-        val fileName = queryFileName(uri) ?: "已绑定文档"
-        store.localFileUri = uri.toString()
-        store.localFileName = fileName
-        store.activeTarget = TargetType.LOCAL_FILE
-        Toast.makeText(this, "已绑定：$fileName", Toast.LENGTH_SHORT).show()
-        activeSheetBinding?.let { refreshSettingsSheet(it) }
-        refreshMainUi()
-    }
-
-    private fun queryFileName(uri: Uri): String? {
-        return try {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
-        } catch (_: Exception) {
-            uri.lastPathSegment
-        }
-    }
-
-    private fun showNotionDialog() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
-        }
-        val etToken = EditText(this).apply {
-            hint = "Notion Integration Token (ntn_... / secret_...)"
-            setText(store.notionToken)
-            isSingleLine = true
-        }
-        val etPage = EditText(this).apply {
-            hint = "目标页面链接或 Page ID"
-            setText(store.notionPageId)
-            isSingleLine = true
-        }
-        container.addView(etToken)
-        container.addView(etPage)
-
-        AlertDialog.Builder(this)
-            .setTitle("配置 Notion 页面")
-            .setMessage("请先在 Notion 目标页面右上角「Connect to」关联你的 Integration。")
-            .setView(container)
-            .setPositiveButton("保存") { _, _ ->
-                store.notionToken = etToken.text.toString()
-                store.notionPageId = etPage.text.toString()
-                store.activeTarget = TargetType.NOTION
-                activeSheetBinding?.let { refreshSettingsSheet(it) }
-                refreshMainUi()
-                Toast.makeText(this, "Notion 配置已保存", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun showMcpDialog() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
-        }
-        val etUrl = EditText(this).apply {
-            hint = "MCP Server URL (Streamable HTTP)"
-            setText(store.mcpUrl)
-            isSingleLine = true
-        }
-        val etToken = EditText(this).apply {
-            hint = "Bearer Token（可选）"
-            setText(store.mcpToken)
-            isSingleLine = true
-        }
-        val etTool = EditText(this).apply {
-            hint = "Tool 名称（如 append_note）"
-            setText(store.mcpToolName)
-            isSingleLine = true
-        }
-        val etArgKey = EditText(this).apply {
-            hint = "文本参数字段名（默认 text）"
-            setText(store.mcpTextArgKey)
-            isSingleLine = true
-        }
-        val etExtraJson = EditText(this).apply {
-            hint = "附加参数 JSON（可选，如 {\"page_id\":\"...\"}）"
-            setText(store.mcpExtraArgsJson)
-            isSingleLine = true
-        }
-        container.addView(etUrl)
-        container.addView(etToken)
-        container.addView(etTool)
-        container.addView(etArgKey)
-        container.addView(etExtraJson)
-
-        AlertDialog.Builder(this)
-            .setTitle("配置 MCP 远端服务")
-            .setView(container)
-            .setPositiveButton("保存") { _, _ ->
-                store.mcpUrl = etUrl.text.toString()
-                store.mcpToken = etToken.text.toString()
-                store.mcpToolName = etTool.text.toString().ifBlank { "append_note" }
-                store.mcpTextArgKey = etArgKey.text.toString().ifBlank { "text" }
-                store.mcpExtraArgsJson = etExtraJson.text.toString()
-                store.activeTarget = TargetType.MCP
-                activeSheetBinding?.let { refreshSettingsSheet(it) }
-                refreshMainUi()
-                Toast.makeText(this, "MCP 配置已保存", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun showAppForwardPickerDialog() {
-        val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = packageManager.queryIntentActivities(mainIntent, 0)
-            .filter { it.activityInfo.packageName != packageName }
-            .distinctBy { it.activityInfo.packageName }
-            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
-
-        val labels = resolved.map { it.loadLabel(packageManager).toString() }
-        if (labels.isEmpty()) {
-            Toast.makeText(this, "未找到可选应用", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("选择追加目标应用（回到上次打开的页面）")
-            .setItems(labels.toTypedArray()) { _, which ->
-                val info = resolved[which]
-                store.forwardPackageName = info.activityInfo.packageName
-                store.forwardActivityName = ""
-                store.forwardAppLabel = info.loadLabel(packageManager).toString()
-                store.activeTarget = TargetType.APP_FORWARD
-                activeSheetBinding?.let { refreshSettingsSheet(it) }
-                refreshMainUi()
-                Toast.makeText(
-                    this,
-                    "已绑定：${store.forwardAppLabel}（将自动换行追加到上次打开的页面）",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
+    // -------------------------------------------------------------------------
+    // 抄录段落列表（正序自然流式排版）
+    // -------------------------------------------------------------------------
     private fun setupClipList() {
         clipAdapter = ClipAdapter(
-            onClick = { item ->
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("抄录", item.text))
-                Toast.makeText(this, "已复制该条抄录", Toast.LENGTH_SHORT).show()
-            },
-            onLongClick = { item ->
-                AlertDialog.Builder(this)
-                    .setTitle("操作该条抄录")
-                    .setItems(arrayOf("复制", "发送到本机其他 App", "删除")) { _, which ->
-                        when (which) {
-                            0 -> {
-                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("抄录", item.text))
-                                Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
-                            }
-                            1 -> {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, item.text)
-                                }
-                                startActivity(Intent.createChooser(send, "发送到"))
-                            }
-                            2 -> {
-                                store.deleteClip(item.id)
-                                refreshClips()
-                            }
-                        }
-                    }
-                    .show()
-            }
+            onClick = { item -> showEditClipDialog(item) },
+            onLongClick = { item -> showClipOptionsDialog(item) }
         )
         binding.rvClips.layoutManager = LinearLayoutManager(this)
         binding.rvClips.adapter = clipAdapter
 
         binding.btnCopyAll.setOnClickListener {
-            val all = store.exportAllText()
+            val page = store.getActivePage()
+            val all = store.exportPageText(page.id)
             if (all.isBlank()) {
-                Toast.makeText(this, "暂无抄录内容", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "本页暂无内容", Toast.LENGTH_SHORT).show()
             } else {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("抄录汇总", all))
-                Toast.makeText(this, "已复制全部抄录", Toast.LENGTH_SHORT).show()
+                cm.setPrimaryClip(ClipData.newPlainText(page.title, all))
+                Toast.makeText(this, "已复制「${page.title}」整页内容", Toast.LENGTH_SHORT).show()
             }
         }
 
+        binding.btnExportPage.setOnClickListener {
+            val page = store.getActivePage()
+            if (store.getClipsForPage(page.id).isEmpty()) {
+                Toast.makeText(this, "本页暂无内容可导出", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            exportPageLauncher.launch("${page.title}.md")
+        }
+
         binding.btnClearAll.setOnClickListener {
-            if (store.getClips().isEmpty()) return@setOnClickListener
+            val page = store.getActivePage()
+            if (store.getClipsForPage(page.id).isEmpty()) return@setOnClickListener
             AlertDialog.Builder(this)
-                .setTitle("清空内置抄录本？")
+                .setTitle("清空「${page.title}」？")
                 .setMessage("清空后无法恢复")
                 .setPositiveButton("清空") { _, _ ->
-                    store.clearClips()
-                    refreshClips()
+                    store.clearPageClips(page.id)
+                    refreshMainUi()
                 }
                 .setNegativeButton("取消", null)
                 .show()
         }
     }
 
+    private fun showEditClipDialog(item: ClipItem) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val et = EditText(this).apply {
+            setText(item.text)
+            textSize = 15f
+            setLineSpacing(0f, 1.5f)
+            minLines = 3
+            maxLines = 10
+            setSelection(text.length)
+        }
+        container.addView(et)
+
+        AlertDialog.Builder(this)
+            .setTitle("编辑段落")
+            .setView(container)
+            .setPositiveButton("保存") { _, _ ->
+                val updated = et.text.toString().trim()
+                if (updated.isNotEmpty()) {
+                    store.updateClipText(item.id, updated)
+                    refreshMainUi()
+                }
+            }
+            .setNeutralButton("复制") { _, _ ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("摘抄", item.text))
+                Toast.makeText(this, "已复制该段", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showClipOptionsDialog(item: ClipItem) {
+        AlertDialog.Builder(this)
+            .setTitle("操作该段落")
+            .setItems(arrayOf("复制", "编辑", "移至其他页", "分享", "删除")) { _, which ->
+                when (which) {
+                    0 -> {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("摘抄", item.text))
+                        Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> showEditClipDialog(item)
+                    2 -> showMoveClipDialog(item)
+                    3 -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, item.text)
+                        }
+                        startActivity(Intent.createChooser(send, "分享到"))
+                    }
+                    4 -> {
+                        store.deleteClip(item.id)
+                        refreshMainUi()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showMoveClipDialog(item: ClipItem) {
+        val pages = store.getPages().filterNot { it.id == item.pageId }
+        if (pages.isEmpty()) {
+            Toast.makeText(this, "请先点击「+ 新建页」创建其他页面", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("移至指定页")
+            .setItems(pages.map { it.title }.toTypedArray()) { _, which ->
+                val target = pages[which]
+                store.moveClipToPage(item.id, target.id)
+                refreshMainUi()
+                Toast.makeText(this, "已移至「${target.title}」", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
     private fun refreshMainUi() {
         val accEnabled = isAccessibilityEnabled()
-        val isActive = accEnabled && store.silentBarEnabled
+        val isActive = accEnabled && store.edgeDotEnabled
 
         suppressSwitchCallback = true
-        binding.switchSilentBar.isChecked = isActive
+        binding.switchEdgeDot.isChecked = isActive
         suppressSwitchCallback = false
 
         val white = ContextCompat.getColor(this, R.color.mono_white)
@@ -665,49 +638,53 @@ class MainActivity : AppCompatActivity() {
             binding.heroCard.setBackgroundResource(R.drawable.bg_hero_active)
             binding.tvHeroTitle.setTextColor(white)
             binding.tvHeroSubtitle.setTextColor(grayLight)
-            binding.tvHeroSubtitle.text = "平时完全隐藏 · 选中文字自动浮现"
+            binding.tvHeroSubtitle.text = "纯离线 OCR · 轻点${store.dotSide.label}微点框选"
             binding.heroDivider.setBackgroundColor(darkDivider)
-            binding.tvTargetLabel.setTextColor(grayLight)
-            binding.tvActiveTargetName.setTextColor(white)
-            binding.tvTargetChevron.setTextColor(grayLight)
-            binding.tvHeaderStatus.text = "● 静默运行中"
+            binding.tvPageLabel.setTextColor(grayLight)
+            binding.tvActivePageName.setTextColor(white)
+            binding.tvPageHint.setTextColor(grayLight)
+            binding.btnTryCapture.setBackgroundResource(R.drawable.bg_chip_unselected)
+            binding.btnTryCapture.setTextColor(black)
+            binding.tvHeaderStatus.text = "● 侧边微点运行中"
             binding.tvHeaderStatus.setTextColor(black)
         } else {
             binding.heroCard.setBackgroundResource(R.drawable.bg_hero_inactive)
             binding.tvHeroTitle.setTextColor(black)
             binding.tvHeroSubtitle.setTextColor(grayMid)
             binding.tvHeroSubtitle.text = if (!accEnabled) {
-                "点击开关授予无障碍权限，实现划词自动浮现"
+                "点击开关授予无障碍权限，启用边缘微点框选"
             } else {
-                "已暂停，打开开关即可恢复静默划词"
+                "微点已隐藏，打开开关或点击下拉磁贴恢复"
             }
             binding.heroDivider.setBackgroundColor(border)
-            binding.tvTargetLabel.setTextColor(grayMid)
-            binding.tvActiveTargetName.setTextColor(black)
-            binding.tvTargetChevron.setTextColor(grayMid)
+            binding.tvPageLabel.setTextColor(grayMid)
+            binding.tvActivePageName.setTextColor(black)
+            binding.tvPageHint.setTextColor(grayMid)
+            binding.btnTryCapture.setBackgroundResource(R.drawable.bg_btn_outline)
+            binding.btnTryCapture.setTextColor(black)
             binding.tvHeaderStatus.text = "○ 未开启"
             binding.tvHeaderStatus.setTextColor(grayMid)
         }
 
-        binding.tvActiveTargetName.text = when (store.activeTarget) {
-            TargetType.BUILTIN_MEMO -> "内置抄录本"
-            TargetType.LOCAL_FILE -> store.localFileName.ifBlank { "本地文档（未绑定）" }
-            TargetType.NOTION -> "Notion 页面"
-            TargetType.MCP -> "MCP · ${store.mcpToolName}"
-            TargetType.APP_FORWARD -> store.forwardAppLabel.ifBlank { "本机备忘录 / 其他 App" }
-        }
+        val activePage = store.getActivePage()
+        binding.tvActivePageName.text = activePage.title
 
-        refreshClips()
+        renderPageTabs()
+        refreshClips(activePage)
     }
 
-    private fun refreshClips() {
-        val clips = store.getClips()
-        binding.tvMemoHeader.text = if (clips.isEmpty()) "抄录本" else "抄录本（${clips.size}）"
+    private fun refreshClips(activePage: NotePage) {
+        val clips = store.getClipsForPage(activePage.id)
+        binding.tvMemoHeader.text = if (clips.isEmpty()) {
+            activePage.title
+        } else {
+            "${activePage.title}（${clips.size} 段）"
+        }
         if (clips.isEmpty()) {
-            binding.tvEmptyClips.visibility = View.VISIBLE
+            binding.emptyPageCard.visibility = View.VISIBLE
             binding.rvClips.visibility = View.GONE
         } else {
-            binding.tvEmptyClips.visibility = View.GONE
+            binding.emptyPageCard.visibility = View.GONE
             binding.rvClips.visibility = View.VISIBLE
             clipAdapter.submit(clips)
         }

@@ -11,8 +11,13 @@ android {
         applicationId = "com.chaolu.clipper"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3.0"
+        versionCode = 12
+        versionName = "3.4.0"
+
+        ndk {
+            // 仅保留 arm64-v8a，控制离线 OCR 模型包体积轻量
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildTypes {
@@ -48,5 +53,6 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // 端侧纯离线中文 OCR 引擎（零云端上传，按需懒加载与闲置释放）
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

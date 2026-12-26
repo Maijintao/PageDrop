@@ -1,19 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.SEND" />
-            <data android:mimeType="text/plain" />
-        </intent>
-    </queries>
 
     <application
         android:allowBackup="true"
@@ -33,7 +21,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Native system text-selection toolbar (ACTION_PROCESS_TEXT) and Share fallback -->
+        <!-- 系统选词菜单（ACTION_PROCESS_TEXT）与分享兜底 -->
         <activity
             android:name=".ProcessTextActivity"
             android:enabled="true"
@@ -56,17 +44,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 1-frame transparent helper to safely read clipboard on Android 10-16 -->
-        <activity
-            android:name=".ClipboardCaptureActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.ChaoLu.Transparent" />
-
-        <!-- Silent system-level floating capsule toolbar -->
+        <!-- 侧边微点与局部框选离线 OCR 无障碍服务 -->
         <service
             android:name=".SelectionAccessibilityService"
             android:exported="true"
@@ -78,6 +56,18 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- 下拉控制中心快捷磁贴：一键显隐侧边微点 -->
+        <service
+            android:name=".ChaoLuTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_chaolu"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
     </application>
