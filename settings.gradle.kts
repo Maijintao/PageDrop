@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ZhaiChao"
+rootProject.name = "PageDrop"
 include(":app")
