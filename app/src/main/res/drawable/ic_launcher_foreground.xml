@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimalist monochrome icon inspired by Notability: diagonal precision stylus/pencil + ink line -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle rounded notebook frame hint -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeAlpha="0.22"
+        android:pathData="M30,24 L78,24 A6,6 0 0,1 84,30 L84,78 A6,6 0 0,1 78,84 L30,84 A6,6 0 0,1 24,78 L24,30 A6,6 0 0,1 30,24 Z" />
+
+    <!-- Pencil top cap (Notability-style rounded diagonal end) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M65.8,31.4 L76.6,42.2 L72.4,46.4 L61.6,35.6 Z" />
+
+    <!-- Main diagonal pencil body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59.2,38.0 L70.0,48.8 L45.6,73.2 L34.8,62.4 Z" />
+
+    <!-- Crisp black center flute line on pencil body -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M62.8,44.4 L64.4,46.0 L43.4,67.0 L41.8,65.4 Z" />
+
+    <!-- Tapered pencil tip / nib -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33.2,64.2 L43.8,74.8 L30.5,77.5 Z" />
+
+    <!-- Minimalist excerpt baseline stroke -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,75.2 L76,75.2 L76,78.4 L48,78.4 Z" />
+</vector>

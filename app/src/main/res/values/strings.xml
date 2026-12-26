@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">抄录</string>
+    <string name="process_text_label">抄录</string>
+    <string name="accessibility_service_label">抄录 · 静默划词浮窗</string>
+    <string name="accessibility_service_desc">平时完全隐藏。仅在您选中任意文字时，在选区上方浮现极简黑白抄录栏，一键静默追加到备忘录或 Notion。</string>
+</resources>
